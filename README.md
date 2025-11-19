@@ -187,26 +187,26 @@ docker-compose exec api mypy cdp/
 
 Your submission will be evaluated on:
 
-### Code Quality (30%)
+### Code Quality (10%)
 
 - Clean, readable code following Python conventions
 - Proper typing annotations
 - Meaningful variable/function names
 - Appropriate abstractions
 
-### Correctness (25%)
+### Correctness (35%)
 
 - Features work as specified
 - Edge cases handled
 - Tests pass and cover critical paths
 
-### Design & Architecture (20%)
+### Design & Architecture (15%)
 
 - Appropriate use of Django patterns
 - Database queries optimized
 - Separation of concerns
 
-### Testing (15%)
+### Testing (30%)
 
 - Unit tests for business logic
 - Integration tests for endpoints
@@ -353,7 +353,7 @@ Take the suggested time for your tier. We value **quality over rushing**.
 
 ## 🆘 Getting Help
 
-- Check `TASKS.md` for detailed requirements
+- Check `TASKS.md` and `TASKS_JUNIOR.md` for detailed requirements
 - See `ARCHITECTURE.md` for system design context
 - Existing code has inline TODOs marking where to implement
 - Questions? Email us (we'll respond within 4 hours during business hours)

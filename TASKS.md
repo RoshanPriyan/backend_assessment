@@ -9,16 +9,19 @@ This assessment tests skills you'd use daily on our CDP team: building scalable 
 
 ## 📋 Task Overview
 
-You have **6 core tasks** and **2 bonus challenges**. Pick at least **4 core tasks** to demonstrate your skills. Quality over quantity - we value well-implemented solutions.
+You have **6 core tasks** and **2 bonus challenges**. Pick at least **2 core tasks** and **2 bonus challenges** to demonstrate your skills. Quality over quantity - we value well-implemented solutions.
 
-### Core Tasks (Pick at least 4)
+### Tasks (Pick at least 2 core tasks and 2 bonus challenges)
 
+**Core Tasks**:
 1. **[CRITICAL] Segment Engine: Time-Windowed Filtering**
 2. **[CRITICAL] Retry & Backoff: Fix Integration Client**  
 3. **[PRODUCTION] Performance: N+1 Queries & Indexes**
 4. **[SECURITY] Multi-Tenancy: Data Isolation Audit**
 5. **[SCALABILITY] Idempotency: Safe Segment Exports**
 6. **[INFRASTRUCTURE] Rate Limiting: Distributed Coordination**
+
+**Bonus Tasks**:
 7. **[SYSTEM DESIGN] Event Ingestion Pipeline Design Doc**
 8. **[OBSERVABILITY] Structured Logging with Correlation IDs**
 

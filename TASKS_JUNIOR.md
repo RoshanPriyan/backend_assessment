@@ -9,9 +9,9 @@ This assessment tests foundational skills you'll use on our CDP team: writing cl
 
 ## 📋 Task Overview
 
-You have **7 tasks** to choose from. Complete **at least 4 tasks** to demonstrate your skills. We value quality over quantity - focus on doing a few tasks well rather than rushing through all of them.
+You have **7 tasks** to demonstrate your skills. We value quality over quantity - focus on doing a few tasks well rather than rushing through all of them.
 
-### Tasks (Pick at least 4)
+### Tasks
 
 1. **[VALIDATION] Event Validation: Add Schema Validation to Webhook**
 2. **[BUG FIX] Performance: Fix N+1 Query in Segment List View**
