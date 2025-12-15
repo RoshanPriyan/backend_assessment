@@ -21,10 +21,10 @@ Welcome! This is a **realistic assessment** based on a customer data platform (C
 **Step-by-Step Workflow:**
 
 ```text
-1. Fork: customerlabs/cdp-engineering-assessment → YOUR_USERNAME/cdp-engineering-assessment (PRIVATE)
+1. Fork: customerlabs/engineering-backend-assessment → YOUR_USERNAME/engineering-backend-assessment (PRIVATE)
 2. Complete your assessment in your fork
 3. Grant access to GitHub user: clabshr (REQUIRED)
-4. Create Pull Request from your fork → customerlabs/cdp-engineering-assessment
+4. Create Pull Request from your fork → customerlabs/engineering-backend-assessment
 5. We review your PR and code
 ```
 
@@ -224,11 +224,11 @@ Your submission will be evaluated on:
 
 ```mermaid
 graph LR
-    A[Base Repo<br/>customerlabs/cdp-engineering-assessment] -->|1. Fork| B[Your Fork<br/>YOUR_USERNAME/cdp-engineering-assessment<br/>PRIVATE]
+    A[Base Repo<br/>customerlabs/engineering-backend-assessment] -->|1. Fork| B[Your Fork<br/>YOUR_USERNAME/engineering-backend-assessment<br/>PRIVATE]
     B -->|2. Clone & Work| C[Local Development]
     C -->|3. Push Changes| B
     B -->|4. Add Collaborator| D[Grant Access to<br/>clabshr]
-    B -->|5. Create PR| E[Pull Request to<br/>Base Repo<br/>customerlabs/cdp-engineering-assessment]
+    B -->|5. Create PR| E[Pull Request to<br/>Base Repo<br/>customerlabs/engineering-backend-assessment]
     E -->|6. We Review| F[Assessment Complete]
     
     style A fill:#e1f5ff
@@ -240,7 +240,7 @@ graph LR
 #### **Step 1: Fork the Base Repository** 🍴
 
 ```bash
-# Go to: https://github.com/customerlabs/cdp-engineering-assessment
+# Go to: https://github.com/customerlabs/engineering-backend-assessment
 # Click "Fork" button
 # ⚠️ IMPORTANT: Keep your fork PRIVATE (Settings → Change visibility → Private)
 ```
@@ -248,15 +248,15 @@ graph LR
 Your fork URL will be:
 
 ```text
-https://github.com/YOUR_USERNAME/cdp-engineering-assessment (PRIVATE)
+https://github.com/YOUR_USERNAME/engineering-backend-assessment (PRIVATE)
 ```
 
 #### **Step 2: Clone and Work on Your Assessment** 💻
 
 ```bash
 # Clone YOUR fork (not the base repo)
-git clone https://github.com/YOUR_USERNAME/cdp-engineering-assessment
-cd cdp-engineering-assessment
+git clone https://github.com/YOUR_USERNAME/engineering-backend-assessment
+cd engineering-backend-assessment
 
 # Create your working branch
 git checkout -b assessment/{your-name}
@@ -284,7 +284,7 @@ Create `SOLUTION.md` in your repository explaining:
 
 ```text
 On GitHub (in YOUR fork):
-1. Go to: https://github.com/YOUR_USERNAME/cdp-engineering-assessment
+1. Go to: https://github.com/YOUR_USERNAME/engineering-backend-assessment
 2. Click "Settings" tab
 3. Click "Collaborators" in left sidebar
 4. Click "Add people" button
@@ -298,15 +298,15 @@ On GitHub (in YOUR fork):
 
 ```text
 On GitHub:
-1. Go to YOUR fork: https://github.com/YOUR_USERNAME/cdp-engineering-assessment
+1. Go to YOUR fork: https://github.com/YOUR_USERNAME/engineering-backend-assessment
 2. Click "Contribute" button (or "Pull requests" tab)
 3. Click "Open pull request"
 4. Ensure the base repository is set correctly:
    
-   Base repository: customerlabs/cdp-engineering-assessment
+   Base repository: customerlabs/engineering-backend-assessment
    Base branch: review
    
-   Head repository: YOUR_USERNAME/cdp-engineering-assessment
+   Head repository: YOUR_USERNAME/engineering-backend-assessment
    Compare branch: assessment/{your-name}
 
 5. Title your PR: "Assessment Submission - {Your Name} - {Tier Level}"
