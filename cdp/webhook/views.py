@@ -18,10 +18,13 @@ from django.utils import timezone
 from django.db import transaction
 import uuid
 import logging
-
+import structlog
+from middleware.request_id import request_id_var
 from cdp.domains.models import Account, TrackingUser, Event
+from config.celery import sync_task
 
-logger = logging.getLogger(__name__)
+
+logger = structlog.get_logger(__name__)
 
 
 class EventIngestView(APIView):
@@ -59,6 +62,10 @@ class EventIngestView(APIView):
     def post(self, request):
         # TODO: Add request validation - currently accepts any JSON!
         data = request.data
+        logger.info("Event ingestion request received",
+            request_id=request_id_var.get(),
+            event_count=len(data.get("events", []))
+        )
         
         # Basic API key authentication
         api_key = data.get('api_key')
@@ -71,6 +78,7 @@ class EventIngestView(APIView):
         try:
             account = Account.objects.get(api_key=api_key)
         except Account.DoesNotExist:
+            logger.warning("Invalid API key", request_id=request_id_var.get())
             return Response(
                 {'error': 'Invalid API key'},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -137,12 +145,17 @@ class EventIngestView(APIView):
                     timestamp=event_timestamp,
                     idempotency_key=idempotency_key
                 )
-                
+                sync_task.delay(events_data, str(account.id))
                 processed_count += 1
+                logger.info("Event processed successfully",
+                            request_id=request_id_var.get(),
+                            event_type=event_type,
+                            account_id=str(account.id)
+                            )
                 
             except Exception as e:
                 # TODO: Better error handling and logging
-                logger.error(f"Failed to process event: {e}")
+                logger.error("Failed to process event", request_id=request_id_var.get(), error=str(e))
                 failed_count += 1
                 continue
         

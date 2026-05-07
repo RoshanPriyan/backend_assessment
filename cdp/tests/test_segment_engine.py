@@ -16,20 +16,13 @@ class TestSegmentEngine:
     """Tests for SegmentEngine class."""
     
     def test_time_window_days(self, account, tracking_user, create_events_bulk):
-        """
-        Test time-windowed filtering with days unit.
-        
-        Scenario: Segment for "users with purchase in last 30 days"
-        
-        TODO for candidates: This tests your time-window implementation!
-        """
         # Create old purchases (35 days ago)
         create_events_bulk(count=5, event_type='purchase', days_ago=35)
-        
+
         # Create recent purchases (10 days ago)
         create_events_bulk(count=3, event_type='purchase', days_ago=10)
-        
-        # Create segment: purchases in last 30 days
+
+        # Segment: purchases in last 30 days
         segment = Segment.objects.create(
             account=account,
             name="Recent Purchasers",
@@ -45,27 +38,17 @@ class TestSegmentEngine:
                 "logic": "AND"
             }
         )
-        
+
         engine = SegmentEngine(segment)
         user_ids = engine.compute_membership()
-        
-        # TODO: Assert that only recent purchases match
-        # Should include tracking_user (has 3 recent purchases)
-        # Should NOT include old purchases
+
         assert str(tracking_user.id) in user_ids
-    
+
+
     def test_count_operator_greater_than(self, account, tracking_user, create_events_bulk):
-        """
-        Test count-based filtering: "at least N events".
-        
-        Scenario: "Users with 3+ purchases in last 90 days"
-        
-        TODO: Test count operators (>=, >, <=, <, ==)
-        """
         # Create 5 purchases
         create_events_bulk(count=5, event_type='purchase', days_ago=10)
-        
-        # Segment: at least 3 purchases
+
         segment = Segment.objects.create(
             account=account,
             name="High Value Users",
@@ -82,25 +65,17 @@ class TestSegmentEngine:
                 "logic": "AND"
             }
         )
-        
+
         engine = SegmentEngine(segment)
         user_ids = engine.compute_membership()
-        
-        # TODO: Assert user matches (has 5 purchases, >= 3)
-        pass
-    
+
+        assert str(tracking_user.id) in user_ids
+
+
     def test_not_exists_operator(self, account, tracking_user, create_event):
-        """
-        Test NOT EXISTS operator: "users who DIDN'T do X".
-        
-        Scenario: "Users who viewed product but didn't purchase"
-        
-        TODO: Implement and test NOT EXISTS logic.
-        """
-        # Create product view
+        # Create product view (no purchase)
         create_event(event_type='product_view')
-        
-        # Segment: NO purchases in last 30 days
+
         segment = Segment.objects.create(
             account=account,
             name="Non-Purchasers",
@@ -116,35 +91,26 @@ class TestSegmentEngine:
                 "logic": "AND"
             }
         )
-        
+
         engine = SegmentEngine(segment)
         user_ids = engine.compute_membership()
-        
-        # TODO: Assert user matches (has NO purchases)
-        pass
-    
+
+        assert str(tracking_user.id) in user_ids
+
+
     def test_event_property_filtering(self, account, tracking_user, create_event):
-        """
-        Test filtering by event properties.
-        
-        Scenario: "Users with purchase amount > $100"
-        
-        TODO for candidates: Implement JSON field filtering.
-        This requires Django's JSONField query syntax.
-        """
-        # Create high-value purchase
+        # High-value purchase
         create_event(
             event_type='purchase',
             properties={'amount': 150.00, 'currency': 'USD'}
         )
-        
-        # Create low-value purchase
+
+        # Low-value purchase
         create_event(
             event_type='purchase',
             properties={'amount': 50.00, 'currency': 'USD'}
         )
-        
-        # Segment: purchases > $100
+
         segment = Segment.objects.create(
             account=account,
             name="High Value Purchasers",
@@ -163,51 +129,69 @@ class TestSegmentEngine:
                 "logic": "AND"
             }
         )
-        
+
         engine = SegmentEngine(segment)
         user_ids = engine.compute_membership()
-        
-        # TODO: Assert only high-value purchases match
-        pass
-    
+
+        assert tracking_user.id in user_ids
+
+
     def test_and_logic_multiple_rules(self, account, tracking_user, create_event):
-        """
-        Test AND logic with multiple rules.
-        
-        Scenario: "Users who purchased AND signed up for newsletter"
-        
-        TODO: Test compound filters.
-        """
-        pass
-    
-    def test_or_logic_multiple_rules(self, account, tracking_user, create_event):
-        """
-        Test OR logic with multiple rules.
-        
-        Scenario: "Users who purchased OR signed up"
-        
-        TODO: Implement OR logic test.
-        """
-        pass
-    
-    def test_sync_membership(self, account, tracking_user, segment):
-        """
-        Test syncing computed membership to database.
-        
-        TODO: Verify SegmentMembership records created/deleted correctly.
-        """
+        create_event(event_type='purchase')
+        create_event(event_type='newsletter_signup')
+
+        segment = Segment.objects.create(
+            account=account,
+            name="AND Test",
+            filters={
+                "rules": [
+                    {"type": "event", "event_type": "purchase", "operator": "exists"},
+                    {"type": "event", "event_type": "newsletter_signup", "operator": "exists"}
+                ],
+                "logic": "AND"
+            }
+        )
+
         engine = SegmentEngine(segment)
-        
-        # Add user to segment
+        user_ids = engine.compute_membership()
+
+        assert str(tracking_user.id) in user_ids
+
+
+    def test_or_logic_multiple_rules(self, account, tracking_user, create_event):
+        create_event(event_type='purchase')
+
+        segment = Segment.objects.create(
+            account=account,
+            name="OR Test",
+            filters={
+                "rules": [
+                    {"type": "event", "event_type": "purchase", "operator": "exists"},
+                    {"type": "event", "event_type": "newsletter_signup", "operator": "exists"}
+                ],
+                "logic": "OR"
+            }
+        )
+
+        engine = SegmentEngine(segment)
+        user_ids = engine.compute_membership()
+
+        assert str(tracking_user.id) in user_ids
+
+
+    def test_sync_membership(self, account, tracking_user, segment):
+        engine = SegmentEngine(segment)
+
         user_ids = {str(tracking_user.id)}
         results = engine.sync_membership(user_ids)
-        
-        # TODO: Assert membership record created
+
         assert results['added'] == 1
         assert results['removed'] == 0
-        
-        # TODO: Verify database state
-        pass
+
+        assert SegmentMembership.objects.filter(
+            segment=segment,
+            user=tracking_user
+        ).exists()
 
 
 @pytest.mark.django_db

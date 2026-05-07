@@ -12,6 +12,7 @@ INTENTIONAL GAPS for mid-level candidates:
 """
 import requests
 import time
+import random
 import logging
 from typing import Optional, Dict, Any, List
 from abc import ABC, abstractmethod
@@ -101,88 +102,75 @@ class BaseIntegrationClient(ABC):
         """Remove users from an audience."""
         pass
     
-    def request_with_retry(
-        self,
-        method: str,
-        url: str,
-        max_retries: int = 3,
-        **kwargs
-    ) -> requests.Response:
-        """
-        Make HTTP request with retry logic.
-        
-        INCOMPLETE IMPLEMENTATION:
-        - Uses simple linear retry (should be exponential backoff)
-        - No jitter to prevent thundering herd
-        - Doesn't respect Retry-After headers properly
-        - Missing timeout configuration
-        - No distinction between retryable/non-retryable errors
-        
-        TODO for candidates: Implement proper retry strategy with:
-        1. Exponential backoff: wait = base * (2 ** attempt)
-        2. Jitter: add randomness to prevent synchronized retries
-        3. Respect rate limit headers (Retry-After, X-RateLimit-Reset)
-        4. Classify errors (5xx retryable, 4xx usually not)
-        5. Circuit breaker to fail fast when service is down
-        """
+    def request_with_retry(self, method: str, url: str, max_retries: int = 3, **kwargs
+                           ) -> requests.Response:
+
+        base_delay = 1  # seconds
+        max_delay = 60  # cap
+
         last_error = None
-        
+
         for attempt in range(max_retries):
             try:
-                logger.info(f"Request attempt {attempt + 1}/{max_retries}: {method} {url}")
-                
-                # TODO: Add timeout configuration
-                response = self.session.request(method, url, **kwargs)
-                
-                # Handle rate limiting
+                logger.info(f"Attempt {attempt + 1}/{max_retries}: {method} {url}")
+
+                # ✅ Add timeout
+                response = self.session.request(
+                    method,
+                    url,
+                    timeout=30,
+                    **kwargs
+                )
+
+                # ✅ Handle rate limiting (429)
                 if response.status_code == 429:
                     retry_after = self._get_retry_after(response)
                     logger.warning(f"Rate limited. Retry after {retry_after}s")
-                    
-                    # TODO: This is too simplistic!
-                    # Should use exponential backoff + jitter
+
                     if attempt < max_retries - 1:
                         time.sleep(retry_after)
                         continue
                     else:
                         raise RateLimitError(retry_after)
-                
-                # Handle server errors (5xx)
+
+                # ✅ Handle server errors (retryable)
                 if response.status_code >= 500:
                     logger.warning(f"Server error: {response.status_code}")
-                    
-                    # TODO: Exponential backoff missing!
-                    # Current: Fixed 2 second delay (BAD)
-                    # Should be: 2^attempt * base_delay + jitter
+
                     if attempt < max_retries - 1:
-                        time.sleep(2)  # WRONG: Should increase exponentially!
+                        delay = min(
+                            base_delay * (2 ** attempt) + random.uniform(0, 0.5),
+                            max_delay
+                        )
+                        logger.info(f"Retrying after {round(delay, 2)}s")
+                        time.sleep(delay)
                         continue
                     else:
                         response.raise_for_status()
-                
-                # Handle client errors (4xx) - usually don't retry
+
+                # ❌ Handle client errors (non-retryable)
                 if response.status_code >= 400:
                     if response.status_code == 401:
                         raise AuthenticationError("Invalid credentials")
                     response.raise_for_status()
-                
-                # Success!
+
+                # ✅ Success
                 return response
-                
+
             except requests.exceptions.RequestException as e:
                 logger.error(f"Request failed: {e}")
                 last_error = e
-                
-                # TODO: Classify exception types
-                # - Timeout: retryable
-                # - Connection error: retryable
-                # - SSL error: not retryable
-                
+
                 if attempt < max_retries - 1:
-                    time.sleep(2)  # WRONG: Should use exponential backoff!
+                    delay = min(
+                        base_delay * (2 ** attempt) + random.uniform(0, 0.5),
+                        max_delay
+                    )
+                    logger.info(f"Retrying after {round(delay, 2)}s")
+                    time.sleep(delay)
                     continue
-        
-        # All retries exhausted
+
+        # ❌ All retries failed
         raise IntegrationError(f"Request failed after {max_retries} attempts: {last_error}")
     
     def _get_retry_after(self, response: requests.Response) -> int:

@@ -153,78 +153,87 @@ class SegmentEngine:
             return set()
     
     def _evaluate_event_rule(self, rule: Dict, users) -> Set[str]:
-        """
-        Evaluate event-based rules.
-        
-        Example: "Users who did 'purchase' event in last 30 days"
-        
-        CRITICAL TODO for candidates:
-        - Implement proper time window filtering
-        - Add count operators (at least N times, at most N times)
-        - Optimize queries to avoid loading all events
-        - Handle event property filtering (e.g., purchase amount > $100)
-        """
         event_type = rule.get('event_type')
         operator = rule.get('operator', 'exists')
-        timeframe = rule.get('timeframe')  # {"value": 30, "unit": "days"}
-        count_filter = rule.get('count')  # {"operator": ">=", "value": 1}
-        
-        # Build base query
+        timeframe = rule.get('timeframe')
+        count_filter = rule.get('count')
+
         event_query = Event.objects.filter(
             account=self.account,
             event_type=event_type
         )
-        
-        # TODO: Implement time window filtering!
-        # This is a critical feature for segments like "purchased in last 30 days"
+
+        # ✅ Timeframe fix
         if timeframe:
-            # INCOMPLETE: Add proper time window calculation here
-            cutoff = timezone.now()
-            
+            value = timeframe.get('value', 30)
+            unit = timeframe.get('unit', 'days')
+
+            if unit == 'days':
+                delta = timedelta(days=value)
+            elif unit == 'hours':
+                delta = timedelta(hours=value)
+            elif unit == 'minutes':
+                delta = timedelta(minutes=value)
+            else:
+                delta = timedelta(days=value)
+
+            cutoff = timezone.now() - delta
             event_query = event_query.filter(timestamp__gte=cutoff)
-        
-        # TODO: Implement event property filtering
-        # e.g., filter by properties.amount > 100
-        event_properties = rule.get('properties', {})
-        if event_properties:
-            # STUB: Candidates should implement JSON field filtering
-            pass
-        
-        # Handle different operators
+
+        # ✅ Property filtering
+        properties = rule.get('properties', {})
+        for key, condition in properties.items():
+            op = condition.get('operator')
+            val = condition.get('value')
+
+            lookup_map = {
+                '>': 'gt',
+                '>=': 'gte',
+                '<': 'lt',
+                '<=': 'lte',
+                '==': 'exact'
+            }
+
+            lookup = lookup_map.get(op, 'exact')
+            event_query = event_query.filter(**{
+                f"properties__{key}__{lookup}": val
+            })
+
+        # ✅ exists
         if operator == 'exists':
-            # User has at least one matching event
-            matching_events = event_query.values_list('user_id', flat=True).distinct()
-            return set(str(uid) for uid in matching_events if uid)
-            
+            return set(
+                event_query.values_list('user_id', flat=True).distinct()
+            )
+
+        # ✅ not_exists
         elif operator == 'not_exists':
-            # User has NO matching events
-            # TODO: Implement this efficiently
-            pass
-            
-        elif operator == 'count':
-            # Count-based filtering (e.g., purchased at least 3 times)
-            # TODO: Implement count operators properly
-            if not count_filter:
-                return set()
-            
+            users_with_event = event_query.values_list('user_id', flat=True).distinct()
+            all_users = users.values_list('id', flat=True)
+            return set(str(uid) for uid in all_users if uid not in users_with_event)
+
+        # ✅ count filtering (optimized)
+        elif operator == 'count' and count_filter:
             count_op = count_filter.get('operator', '>=')
             count_value = count_filter.get('value', 1)
-            
-            # INEFFICIENT: This should use SQL aggregation
-            user_counts = event_query.values('user_id').annotate(
+
+            lookup_map = {
+                '>': 'gt',
+                '>=': 'gte',
+                '<': 'lt',
+                '<=': 'lte',
+                '==': 'exact'
+            }
+
+            lookup = lookup_map.get(count_op, 'gte')
+
+            queryset = event_query.values('user_id').annotate(
                 event_count=Count('id')
-            )
-            
-            matching_users = []
-            for item in user_counts:
-                user_id = item['user_id']
-                count = item['event_count']
-                
-                if self._compare_values(count, count_op, count_value):
-                    matching_users.append(str(user_id))
-            
-            return set(matching_users)
-        
+            ).filter(**{
+                f"event_count__{lookup}": count_value
+            })
+
+            return set(str(item['user_id']) for item in queryset)
+
         return set()
     
     def _evaluate_property_rule(self, rule: Dict, users) -> Set[str]:

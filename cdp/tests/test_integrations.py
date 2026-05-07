@@ -13,6 +13,18 @@ from cdp.integrations.base import (
 )
 from cdp.integrations.facebook import FacebookAdsClient
 
+class DummyClient(BaseIntegrationClient):
+    def get_platform_name(self):
+        return "test"
+
+    def create_audience(self, name, description):
+        pass
+
+    def add_users_to_audience(self, audience_id, user_ids):
+        pass
+
+    def remove_users_from_audience(self, audience_id, user_ids):
+        pass
 
 @pytest.mark.django_db
 class TestRetryLogic:
@@ -47,14 +59,21 @@ class TestRetryLogic:
         pass
     
     def test_respects_retry_after_header(self):
-        """
-        Test that Retry-After header is respected.
-        
-        If API returns 429 with Retry-After: 10, should wait 10 seconds.
-        
-        TODO: Mock response with Retry-After header.
-        """
-        pass
+        client = DummyClient(credentials={})
+
+        response_429 = Mock()
+        response_429.status_code = 429
+        response_429.headers = {"Retry-After": "5"}
+
+        response_200 = Mock()
+        response_200.status_code = 200
+
+        with patch.object(client.session, "request", side_effect=[response_429, response_200]):
+            with patch("time.sleep") as mock_sleep:
+                result = client.request_with_retry("GET", "http://test.com")
+
+                assert result.status_code == 200
+                mock_sleep.assert_called_with(5)
     
     def test_does_not_retry_auth_errors(self):
         """

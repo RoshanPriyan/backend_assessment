@@ -3,7 +3,9 @@ Django settings for CDP Engineering Assessment.
 """
 import os
 from pathlib import Path
+from config.logging import setup_logging
 
+setup_logging()
 # Build paths inside the project
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -42,6 +44,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'middleware.request_id.RequestIDMiddleware'
 ]
 
 ROOT_URLCONF = 'config.urls'

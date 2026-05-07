@@ -1,7 +1,7 @@
 # Solution Document
 
-**Candidate Name**: [Your Name]  
-**Date**: [Submission Date]  
+**Candidate Name**: [ Roshan ]  
+**Date**: [ 07.05.2026 ]  
 **Experience Level**: Mid-Level (4-6 years)  
 **Time Spent**: [Hours spent]
 
@@ -26,33 +26,33 @@
 
 ### Task 1: Segment Engine - Time-Windowed Filtering
 
-**Status**: [Completed / Partially Completed / Not Started]
+**Status**: [ Completed ]
 
 **What I Built**:
-- [Describe your implementation]
-- [Key algorithms or approaches used]
+- [Added time window filtering using timedelta]
+- [Supported days, hours, and minutes]
 
 **Design Decisions**:
-- [Why did you choose this approach?]
-- [What tradeoffs did you consider?]
+- [Used Python timedelta for flexibility]
+- [Added fallback for unknown units (default to days)]
 
 **Challenges Faced**:
-- [Any difficulties encountered?]
-- [How did you overcome them?]
+- [Initially only days were supported]
+- [Fixed by adding conditions for hours and minutes]
 
 **Testing**:
-- [What test cases did you add?]
-- [How did you verify correctness?]
+- [Tested with different units (days, hours, minutes)]
+- [Verified correct filtering based on timestamp]
 
 **Performance**:
-- [Any benchmarks or measurements?]
-- [Query optimization strategies?]
+- [Filtering done at DB level using timestamp__gte]
+- [No extra queries added]
 
 ---
 
 ### Task 2: Retry & Backoff Implementation
 
-**Status**: [Completed / Partially Completed / Not Started]
+**Status**: [Completed]
 
 **Implementation Summary**:
 ```python
@@ -68,7 +68,9 @@ wait_time = min(base_delay * (2 ** attempt) + random(0, jitter), max_delay)
 - [x] Configurable timeouts
 
 **Trade-offs**:
-- [Discuss your choices]
+- [Used simple logic instead of complex retry frameworks to keep code readable]
+- [Jitter range kept small (±500ms) for simplicity]
+- [Did not implement circuit breaker to avoid over-complication]
 
 ---
 
@@ -189,23 +191,33 @@ def check_rate_limit(integration_id, limit):
 
 ## System Design (Bonus Task 7)
 
-**Status**: [Completed / Partially Completed / Not Started]
+**Status**: Completed
 
 [See INGESTION_DESIGN.md for detailed architecture]
 
 **Key Decisions**:
 1. [Technology choices]
+      - [Used Kafka as the message queue for high-throughput ingestion and durability]
+      - [Used Celery workers for asynchronous processing of events]
+      - [Used PostgreSQL for storing processed events and enabling downstream querying]
 2. [Scaling strategy]
+      - [Horizontal scaling of API servers and Celery workers]
+      - [Kafka partitioning (based on account_id or user_id) to enable parallel processing]
+      - [Database indexing on frequently queried fields (account, event_type, timestamp)]
 3. [Failure handling]
-
+      - [Kafka replication ensures no data loss during broker failures]
+      - [Celery retries failed tasks automatically]
+      - [Queue acts as a buffer when downstream systems (DB) are unavailable]
 ---
 
 ## Structured Logging (Bonus Task 8)
 
-**Status**: [Completed / Partially Completed / Not Started]
+**Status**: [Completed]
 
 **Implementation Summary**:
-- [How are request IDs generated?]
+- [Request IDs are generated at the start of every API request using uuid.uuid4() and stored in a ContextVar (request_id_var) so they are accessible throughout the request lifecycle.
+The same request_id is passed explicitly into Celery tasks as an argument, ensuring traceability across async boundaries (API → Celery worker).Celery tasks reuse the received request_id in all structured logs to maintain consistent request tracking across distributed components.
+]
 - [How do they propagate through async tasks?]
 
 **Example Logs**:
